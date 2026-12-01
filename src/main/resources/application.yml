@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/notifications
+    username: notif
+    password: notif
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: com.example.notification.domain.NotificationEvent
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: com.example.notification.domain
+    listener:
+      concurrency: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+notification:
+  topic: notification-events
+  partitions: 3
+  retry:
+    attempts: 4          # total attempts: 1 original + 3 retries
+    delay-ms: 1000
+    multiplier: 2.0
+    max-delay-ms: 10000
+  channels:             # flip per environment, no code change
+    email:
+      enabled: true
+    sms:
+      enabled: true
+    push:
+      enabled: true
